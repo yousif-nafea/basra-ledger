@@ -1,5 +1,5 @@
 // يفتح الموقع حتى لو النت ضعيف: النت أول، وبعد 3 ثواني النسخة المحفوظة
-const C='bev-6ff124d5',F=['./','app.js?v=6ff124d5','logo.png','cairo-ar.woff2','cairo-la.woff2'];
+const C='bev-b9ecc163',F=['./','app.js?v=b9ecc163','logo.png','cairo-ar.woff2','cairo-la.woff2'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('bev-')&&x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;

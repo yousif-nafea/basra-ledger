@@ -33,24 +33,29 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px}
 <p id="lmsg" role="alert" hidden></p><button id="lgo">دخول</button></form><button id="forgot" type="button">نسيت الباسورد</button></section>
 <div id="app" hidden><main>
 <style>
-header img{height:62px;display:block;margin-bottom:12px}
-h1{font-size:19px;font-weight:700;margin:0;color:var(--soft)}
-.owed{display:flex;flex-direction:column;gap:0;font-size:clamp(30px,9vw,44px);font-weight:900;line-height:1.35;color:var(--lime)}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+header img{height:62px;display:block;flex:none}
+h1{font-size:17px;font-weight:700;margin:0;color:var(--soft)}
+h1 button{display:flex;align-items:center;gap:12px;background:none;border:1px solid var(--line);border-radius:8px;padding:4px 14px;text-align:start}
+h1 i{flex:none;width:10px;height:10px;border:solid var(--lime);border-width:0 3px 3px 0;transform:rotate(45deg);margin-top:-6px}h1 [aria-expanded=true] i{transform:rotate(225deg);margin-top:6px}
+.owed{display:flex;flex-direction:column;flex:1 0 100%;background:var(--card);border-radius:10px;padding:8px 14px;font-size:clamp(24px,7vw,32px);font-weight:900;line-height:1.45;color:var(--lime);cursor:pointer}
 .sum{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px;font-size:15px;color:var(--soft)}
 .sum>div{background:var(--card);border-radius:10px;padding:10px 14px}
 #days{margin-top:14px}
+.dt{color:var(--ink);font-size:17px}.dt .item>span:first-child{overflow-wrap:anywhere}
+.dh{display:flex;justify-content:space-between;gap:12px;margin-top:10px;color:var(--soft)}.dh b{color:var(--lime);text-align:end}
 .sum b{display:block;white-space:pre-line;color:var(--ink);font-size:17px}
 #note{background:#4a3410;border-radius:8px;padding:10px 14px;margin:14px 0 0}
 nav{display:grid;grid-template-columns:repeat(4,1fr);margin:20px 0 14px;border-bottom:1px solid var(--line)}
 nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--soft);padding:8px 2px}
 nav button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--lime)}
 </style>
-<header><img src="logo.png" alt="Basra EV Tech"><h1>زبائن اللي أطلبهم</h1>
-<div class="owed" id="owed">…</div>
+<header><img src="logo.png" alt="Basra EV Tech"><h1><button id="owedBtn" aria-expanded="false" aria-controls="owed"><span>زبائن اللي أطلبهم</span><i></i></button></h1>
+<div class="owed" id="owed" hidden>…</div>
 </header>
 <p id="note" role="status" hidden></p><p id="pend" role="status" hidden>محفوظ بالموبايل، ينرفع من يرجع النت.</p>
 <nav aria-label="الأقسام"><button data-tab="jobs">الشغل</button><button data-tab="debts">اللي أطلبهم</button><button data-tab="out">المصاريف</button><button data-tab="sum">الحساب اليومي</button></nav>
-<div class="sum" id="sum" hidden><div>استلمت اليوم<b id="got">…</b></div><div>صرفت اليوم<b id="spent">…</b></div></div>
+<div class="sum" id="sum" hidden><div>استلمت اليوم<b id="got">…</b><div class="dt" id="gotd"></div></div><div>صرفت اليوم<b id="spent">…</b><div class="dt" id="spentd"></div></div></div>
 <section id="days" hidden></section>
 <style>
 #q{width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 14px;margin-bottom:12px}
@@ -148,9 +153,12 @@ function render(){
  $('owed').innerHTML=(both(sums(un)).map(x=>'<span>'+x+'</span>').join(''))||'<span>0</span>';
  const d0=today(),day=new Map(),put=(k,t,r)=>{k=String(k||'');if(!k)return;day.has(k)||day.set(k,{g:[],s:[]});day.get(k)[t].push(r)};
  jobs.filter(r=>r.paid).forEach(r=>put(r.paidAt||r.date,'g',r));out.forEach(r=>put(r.date,'s',r));
+ const det=a=>[...a].sort((x,y)=>n(y.ts)-n(x.ts)).map(r=>{const s=(r.kind==='out'?[r.to&&'إلى: '+r.to]:[r.work,r.via&&'التحويل: '+r.via]).filter(Boolean).join('، ');return`<div class="item"><span>${esc(r.name)}${s?'<br><span class="sub">'+esc(s)+'</span>':''}</span><span class="amt">${money(r.price,r.cur)}</span></div>`}).join('');
+ const part=(t,a)=>`<div class="dh"><span>${t}</span><b>${both(sums(a)).join('<br>')||'0'}</b></div><div class="dt">${det(a)}</div>`;
+ $('gotd').innerHTML=det(day.get(d0)?.g||[]);$('spentd').innerHTML=det(day.get(d0)?.s||[]);
  $('got').textContent=text(sums(day.get(d0)?.g||[]));
  $('spent').textContent=text(sums(day.get(d0)?.s||[]));
- $('days').innerHTML=[...day.keys()].filter(k=>k!==d0).sort().reverse().map(k=>{const x=day.get(k);return`<div class="row"><div class="top"><b><bdi>${esc(k)}</bdi></b></div><div class="sub">استلمت: ${both(sums(x.g)).join('، ')||'0'}<br>صرفت: ${both(sums(x.s)).join('، ')||'0'}</div></div>`}).join('')||'<p class="empty">ماكو أيام سابقة مسجلة</p>';
+ $('days').innerHTML=[...day.keys()].filter(k=>k!==d0).sort().reverse().map(k=>{const x=day.get(k);return`<div class="row"><div class="top"><b><bdi>${esc(k)}</bdi></b></div>${part('استلمت',x.g)}${part('صرفت',x.s)}</div>`}).join('')||'<p class="empty">ماكو أيام سابقة مسجلة</p>';
  const q=$('q').value.trim().toLowerCase(),hit=r=>!q||(r.name+' '+(r.work||'')+' '+(r.to||'')+' '+(r.paid&&r.via||'')).toLowerCase().includes(q),by=(a,b)=>String(b.date).localeCompare(String(a.date))||n(b.ts)-n(a.ts);
  let h='';
  if(tab==='debts'){
@@ -244,6 +252,7 @@ let paying=null;$('how').onclick=async e=>{const b=e.target.closest('button');if
 let had;$('vias').addEventListener('pointerdown',e=>{const i=e.target.closest('label')?.querySelector('input');had=i?.checked?i:null});
 $('vias').addEventListener('click',e=>{if(e.target.tagName==='INPUT'&&had===e.target){e.target.checked=false;had=null}});
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;render()}};
+$('owedBtn').onclick=$('owed').onclick=()=>{const o=$('owed');o.hidden=!o.hidden;$('owedBtn').setAttribute('aria-expanded',!o.hidden)};
 $('q').oninput=render;$('price').oninput=preview;$('f').onchange=preview;
 $('add').onclick=()=>open(null,tab==='out'?'out':'job');$('cancel').onclick=()=>$('dlg').close();
 let back=null;
@@ -261,4 +270,4 @@ async function start(s){s=s||{};tab=s.tab||'jobs';$('q').value=s.q||'';back=s.fo
 }
 window.startLedger=db=>start({db});window.ledgerRows=()=>loaded?rows:null;
 }
-</script><script type="module" src="app.js?v=6ff124d5"></script></body></html>
+</script><script type="module" src="app.js?v=b9ecc163"></script></body></html>
