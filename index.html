@@ -35,19 +35,23 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px}
 <style>
 header img{height:62px;display:block;margin-bottom:12px}
 h1{font-size:19px;font-weight:700;margin:0;color:var(--soft)}
-.owed{display:flex;flex-wrap:wrap;gap:0 28px;font-size:clamp(30px,9vw,44px);font-weight:900;line-height:1.35;color:var(--lime)}
-.sum{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:15px;color:var(--soft)}
+.owed{display:flex;flex-direction:column;gap:0;font-size:clamp(30px,9vw,44px);font-weight:900;line-height:1.35;color:var(--lime)}
+.sum{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px;font-size:15px;color:var(--soft)}
+.sum>div{background:var(--card);border-radius:10px;padding:10px 14px}
+#days{margin-top:14px}
 .sum b{display:block;white-space:pre-line;color:var(--ink);font-size:17px}
 #note{background:#4a3410;border-radius:8px;padding:10px 14px;margin:14px 0 0}
-nav{display:grid;grid-template-columns:repeat(3,1fr);margin:20px 0 14px;border-bottom:1px solid var(--line)}
+nav{display:grid;grid-template-columns:repeat(4,1fr);margin:20px 0 14px;border-bottom:1px solid var(--line)}
 nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--soft);padding:8px 2px}
 nav button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--lime)}
 </style>
-<header><img src="logo.png" alt="Basra EV Tech"><h1>الناس مطلوبة إلي</h1>
+<header><img src="logo.png" alt="Basra EV Tech"><h1>زبائن اللي أطلبهم</h1>
 <div class="owed" id="owed">…</div>
-<div class="sum"><div>استلمت هذا الشهر<b id="got">…</b></div><div>صرفت هذا الشهر<b id="spent">…</b></div></div></header>
+</header>
 <p id="note" role="status" hidden></p><p id="pend" role="status" hidden>محفوظ بالموبايل، ينرفع من يرجع النت.</p>
-<nav aria-label="الأقسام"><button data-tab="jobs">الشغل</button><button data-tab="debts">اللي أطلبهم</button><button data-tab="out">المصاريف</button></nav>
+<nav aria-label="الأقسام"><button data-tab="jobs">الشغل</button><button data-tab="debts">اللي أطلبهم</button><button data-tab="out">المصاريف</button><button data-tab="sum">الحساب اليومي</button></nav>
+<div class="sum" id="sum" hidden><div>استلمت اليوم<b id="got">…</b></div><div>صرفت اليوم<b id="spent">…</b></div></div>
+<section id="days" hidden></section>
 <style>
 #q{width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 14px;margin-bottom:12px}
 .row{background:var(--card);border-radius:10px;padding:12px 14px;margin-bottom:10px}
@@ -59,6 +63,7 @@ nav button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(
 .act .pay{border-color:var(--warn);color:var(--warn);font-weight:700}
 .act .pay.ok{border-color:transparent;background:#17483a;color:#d9f2a0}
 .act .edit{margin-inline-start:auto}
+.act .wa{display:inline-flex;align-items:center;min-height:44px;border-radius:8px;border:1px solid var(--lime);color:var(--lime);padding:4px 14px;font-weight:700;text-decoration:none}
 .item{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0;margin-top:8px}
 .item+.item{margin-top:0}.item button{border-radius:8px;border:1px solid var(--warn);color:var(--warn);background:none;padding:4px 12px;font-weight:700;white-space:nowrap}
 .tot{color:var(--lime);text-align:end}.tot div{white-space:nowrap}
@@ -132,20 +137,25 @@ function parse(s){s=s.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexO
 const sums=a=>{const t={USD:0,IQD:0,CNY:0};a.forEach(r=>t[cu(r.cur)]+=n(r.price));return t};
 const both=t=>Object.keys(CUR).filter(c=>t[c]).map(c=>money(t[c],c));
 const text=t=>both(t).join('\n')||'0';
+const wa=a=>'https://wa.me/?text='+encodeURIComponent('السلام عليكم '+a[0].name+'\nحسابك عندي:\n'+a.map(r=>'- '+(r.work||'')+': '+money(r.price,r.cur)+' ('+r.date+')').join('\n')+'\n\nالمجموع الكلي: '+both(sums(a)).join(' و ')+'\nBasra EV Tech');
 function note(m){$('note').textContent=m||'';$('note').hidden=!m}
 function render(){
  const jobs=rows.filter(r=>r.kind!=='out'),out=rows.filter(r=>r.kind==='out'),m=today().slice(0,7),un=jobs.filter(r=>!r.paid);
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
+ $('sum').hidden=$('days').hidden=tab!=='sum';$('q').hidden=$('list').hidden=tab==='sum';
  $('add').textContent=tab==='out'?'+ مصروف جديد':'+ شغلة جديدة';
  if(!loaded){$('list').innerHTML='<p class="empty">دا أفتح الحسابات…</p>';return}
  $('owed').innerHTML=(both(sums(un)).map(x=>'<span>'+x+'</span>').join(''))||'<span>0</span>';
- $('got').textContent=text(sums(jobs.filter(r=>r.paid&&String(r.paidAt||r.date).startsWith(m))));
- $('spent').textContent=text(sums(out.filter(r=>String(r.date).startsWith(m))));
+ const d0=today(),day=new Map(),put=(k,t,r)=>{k=String(k||'');if(!k)return;day.has(k)||day.set(k,{g:[],s:[]});day.get(k)[t].push(r)};
+ jobs.filter(r=>r.paid).forEach(r=>put(r.paidAt||r.date,'g',r));out.forEach(r=>put(r.date,'s',r));
+ $('got').textContent=text(sums(day.get(d0)?.g||[]));
+ $('spent').textContent=text(sums(day.get(d0)?.s||[]));
+ $('days').innerHTML=[...day.keys()].filter(k=>k!==d0).sort().reverse().map(k=>{const x=day.get(k);return`<div class="row"><div class="top"><b><bdi>${esc(k)}</bdi></b></div><div class="sub">استلمت: ${both(sums(x.g)).join('، ')||'0'}<br>صرفت: ${both(sums(x.s)).join('، ')||'0'}</div></div>`}).join('')||'<p class="empty">ماكو أيام سابقة مسجلة</p>';
  const q=$('q').value.trim().toLowerCase(),hit=r=>!q||(r.name+' '+(r.work||'')+' '+(r.to||'')+' '+(r.paid&&r.via||'')).toLowerCase().includes(q),by=(a,b)=>String(b.date).localeCompare(String(a.date))||n(b.ts)-n(a.ts);
  let h='';
  if(tab==='debts'){
   const g=new Map();un.filter(hit).sort(by).forEach(r=>{const k=r.name.toLowerCase();g.has(k)||g.set(k,[]);g.get(k).push(r)});
-  h=[...g.values()].map(a=>`<div class="row"><div class="top"><b>${esc(a[0].name)}</b><div class="amt tot">${both(sums(a)).map(x=>'<div>'+x+'</div>').join('')}</div></div>${a.map(r=>`<div class="item"><span>${esc(r.work)}<br><span class="sub">${money(r.price,r.cur)}، <bdi>${esc(r.date)}</bdi></span></span><button data-pay="${esc(r.id)}">دفعلي</button></div>`).join('')}</div>`).join('')||`<p class="empty">${q?'ماكو نتيجة بهذا الاسم':'ماكو أحد تطلبه هسه'}</p>`;
+  h=[...g.values()].map(a=>`<div class="row"><div class="top"><b>${esc(a[0].name)}</b><div class="amt tot">${both(sums(a)).map(x=>'<div>'+x+'</div>').join('')}</div></div>${a.map(r=>`<div class="item"><span>${esc(r.work)}<br><span class="sub">${money(r.price,r.cur)}، <bdi>${esc(r.date)}</bdi></span></span><button data-pay="${esc(r.id)}">دفعلي</button></div>`).join('')}<div class="act"><a class="wa" href="${esc(wa(a))}" target="_blank" rel="noopener">أرسل له الحساب على الواتساب</a></div></div>`).join('')||`<p class="empty">${q?'ماكو نتيجة بهذا الاسم':'ماكو أحد تطلبه هسه'}</p>`;
  }else{
   h=(tab==='out'?out:jobs).filter(hit).sort(by).map(r=>`<div class="row"><div class="top"><b>${esc(r.name)}</b><span class="amt">${money(r.price,r.cur)}</span></div><div class="sub">${tab==='out'?(r.to?'إلى: '+esc(r.to)+'، ':''):esc(r.work)+'، '+(r.place==='out'?'خارج العراق':'داخل العراق')+'، '}<bdi>${esc(r.date)}</bdi>${r.paid&&r.via?'<br>التحويل: '+esc(r.via):''}</div><div class="act">${tab==='out'?'':`<button class="pay ${r.paid?'ok':''}" data-pay="${esc(r.id)}">${r.paid?'دفع ✓':'ما دفع'}</button>`}<button class="edit" data-edit="${esc(r.id)}">تعديل</button></div></div>`).join('')||`<p class="empty">${q?'ماكو نتيجة':tab==='out'?'ماكو مصاريف مسجلة بعد':'اضغط «شغلة جديدة» وسجل أول زبون'}</p>`;
  }
@@ -251,4 +261,4 @@ async function start(s){s=s||{};tab=s.tab||'jobs';$('q').value=s.q||'';back=s.fo
 }
 window.startLedger=db=>start({db});window.ledgerRows=()=>loaded?rows:null;
 }
-</script><script type="module" src="app.js?v=eee271ad"></script></body></html>
+</script><script type="module" src="app.js?v=6ff124d5"></script></body></html>
