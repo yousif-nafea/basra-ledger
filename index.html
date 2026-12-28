@@ -144,7 +144,7 @@ function parse(s){s=s.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexO
  return /^\d+(\.\d+)?$/.test(s)?+s:NaN}
 const sums=a=>{const t={USD:0,IQD:0,CNY:0};a.forEach(r=>t[cu(r.cur)]+=n(r.price));return t};
 // دفع الصيني: مصروف مربوط بالشغلة، رقمه رقم الشغلة + -cn
-const cnWork=w=>/adb|تحديث/i.test(w||''),costRow=id=>id?rows.find(x=>x.id===id+'-cn'):null;
+const cnWork=w=>/adb|تحديث|ماستر\s*[اأإآ]ك+ا?و?نت|master\s*acc/i.test(w||''),costRow=id=>id?rows.find(x=>x.id===id+'-cn'):null;
 // owe: مصروف الصيني بعده ما مدفوع، وما ينحسب بالمصروف اليومي
 const isCn=r=>r.kind==='out'&&(/-cn$/.test(r.id)||cnWork(r.name)),cnVia=r=>isCn(r)&&!r.owe?r.via||'علي باي':'';
 const cnText=r=>{const c=costRow(r.id);return c?(c.owe?'بعدني ما دفعت للصيني: '+money(c.price,c.cur):'دفعت للصيني: '+money(c.price,c.cur)+'، '+esc(cnVia(c))):cnWork(r.work)&&r.nocost?'دفعت للصيني: 0':''};
@@ -293,4 +293,4 @@ async function start(s){s=s||{};tab=s.tab||'jobs';$('q').value=s.q||'';back=s.fo
 }
 window.startLedger=db=>start({db});window.ledgerRows=()=>loaded?rows:null;
 }
-</script><script type="module" src="app.js?v=7b3223f9"></script></body></html>
+</script><script type="module" src="app.js?v=606495aa"></script></body></html>
