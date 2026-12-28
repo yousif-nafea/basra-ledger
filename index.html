@@ -46,17 +46,30 @@ h1 i{flex:none;width:10px;height:10px;border:solid var(--lime);border-width:0 3p
 .dh{display:flex;justify-content:space-between;gap:12px;margin-top:10px;color:var(--soft)}.dh b{color:var(--lime);text-align:end}
 .sum b{display:block;white-space:pre-line;color:var(--ink);font-size:17px}
 #note{background:#4a3410;border-radius:8px;padding:10px 14px;margin:14px 0 0}
-nav{display:grid;grid-template-columns:repeat(4,1fr);margin:20px 0 14px;border-bottom:1px solid var(--line)}
-nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--soft);padding:8px 2px}
+nav{display:grid;grid-template-columns:repeat(5,auto);margin:20px 0 14px;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--soft);padding:8px 2px;font-size:15px;line-height:1.4}
 nav button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--lime)}
 </style>
 <header><img src="logo.png" alt="Basra EV Tech"><h1><button id="owedBtn" aria-expanded="false" aria-controls="owed"><span>زبائن اللي أطلبهم</span><i></i></button></h1>
 <div class="owed" id="owed" hidden>…</div>
 </header>
 <p id="note" role="status" hidden></p><p id="pend" role="status" hidden>محفوظ بالموبايل، ينرفع من يرجع النت.</p>
-<nav aria-label="الأقسام"><button data-tab="jobs">الشغل</button><button data-tab="debts">اللي أطلبهم</button><button data-tab="out">المصاريف</button><button data-tab="sum">الحساب اليومي</button></nav>
+<nav aria-label="الأقسام"><button data-tab="jobs">الشغل</button><button data-tab="debts">اللي أطلبهم</button><button data-tab="out">المصاريف</button><button data-tab="sum">الحساب اليومي</button><button data-tab="profit">الربح</button></nav>
 <div class="sum" id="sum" hidden><div>استلمت اليوم<b id="got">…</b><div class="dt" id="gotd"></div></div><div>صرفت اليوم<b id="spent">…</b><div class="dt" id="spentd"></div></div></div>
 <section id="days" hidden></section>
+<style>
+.big{background:var(--card);border-radius:10px;padding:12px 14px;margin-bottom:10px}.big>span{color:var(--soft)}.big>b{display:block;font-size:clamp(26px,8vw,36px);font-weight:900;line-height:1.4;color:var(--lime)}
+.neg{color:#ffaaa0!important}.pl{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:7px 0;color:var(--soft)}.pl b{color:var(--ink);white-space:nowrap}
+.fx{background:var(--card);border-radius:10px;padding:4px 14px;margin-bottom:14px}.fx summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--soft);font-size:15px;list-style:none}.fx summary::-webkit-details-marker{display:none}.fx summary b{color:var(--lime);white-space:nowrap}
+.fx form{padding:6px 0 14px}.fx form button{min-height:48px;border:0;border-radius:10px;background:var(--lime);color:#0a1f12;font-weight:900}#fxm{margin:0;color:var(--warn)}
+.pf .amt{color:var(--lime)}.pf .sub b{color:var(--ink);font-weight:400}
+</style>
+<section id="profit" hidden><div class="big" id="ptot"></div>
+<details class="fx" id="fx"><summary><span id="fxt"></span><b>تغيير</b></summary><form id="fxf" novalidate>
+<label>الدولار شكد بالدينار؟<input id="fxu" inputmode="decimal" autocomplete="off"></label><label>الدولار شكد باليوان؟<input id="fxc" inputmode="decimal" autocomplete="off"></label>
+<fieldset><legend>السعر الجديد يمشي على</legend><div class="seg"><label><input type="radio" name="fxd" value="now" checked><span>من اليوم وطالع</span></label><label><input type="radio" name="fxd" value="all"><span>كل الشغلات</span></label></div></fieldset>
+<p id="fxm" role="alert" hidden></p><button>حفظ السعر</button></form></details>
+<div id="plist"></div></section>
 <style>
 #q{width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 14px;margin-bottom:12px}
 .row{background:var(--card);border-radius:10px;padding:12px 14px;margin-bottom:10px}
@@ -153,10 +166,24 @@ const both=t=>Object.keys(CUR).filter(c=>t[c]).map(c=>money(t[c],c));
 const text=t=>both(t).join('\n')||'0';
 const wa=a=>'https://wa.me/?text='+encodeURIComponent('السلام عليكم '+a[0].name+'\nاطلبك :\n'+a.map(r=>'- '+(r.work||'')+': '+money(r.price,r.cur)+' ('+r.date+')').join('\n')+'\n\nالمجموع الكلي: '+both(sums(a)).join(' و ')+' اللي اطلبك\nBasra EV Tech');
 function note(m){$('note').textContent=m||'';$('note').hidden=!m}
+// الربح بالدينار. سعر الصرف محفوظ بتاريخه حتى الربح القديم ما يتغير إذا تغير السعر
+const FX0={date:'',usd:1520,cny:6.68};let fxs=[FX0];
+const fxAt=d=>fxs.filter(f=>f.date<=String(d||'')).pop()||fxs[0];
+const iqd=(v,c,d)=>{const f=fxAt(d);return cu(c)==='IQD'?n(v):cu(c)==='CNY'?n(v)/f.cny*f.usd:n(v)*f.usd},din=v=>(Math.round(v)<0?'خسارة ':'')+Math.abs(Math.round(v)).toLocaleString('en-US')+' دينار';
+function profit(){
+ const by=(a,b)=>String(b.date).localeCompare(String(a.date))||n(b.ts)-n(a.ts),ids=new Set(rows.map(r=>r.id));
+ const ops=rows.filter(r=>r.kind!=='out').sort(by).map(r=>{const c=costRow(r.id),inn=iqd(r.price,r.cur,r.date),cost=c?iqd(c.price,c.cur,c.date):0;return{r,c,inn,cost,net:inn-cost}});
+ const other=rows.filter(r=>r.kind==='out'&&!(/-cn$/.test(r.id)&&ids.has(r.id.slice(0,-3)))).sort(by).map(r=>({r,v:iqd(r.price,r.cur,r.date)})),add=(a,k)=>a.reduce((s,x)=>s+x[k],0);
+ const gain=add(ops,'net'),out=add(other,'v');return{ops,other,gain,out,net:gain-out,due:add(ops.filter(o=>!o.r.paid),'inn')}}
+function drawProfit(){
+ const p=profit(),f=fxAt(today()),conv=(v,c,d)=>cu(c)==='IQD'?'':` (بالعراقي ${din(v)} على سعر الصرف ${num(fxAt(d).usd)})`;
+ $('ptot').innerHTML=`<span>صافي الربح كله</span><b class="${p.net<0?'neg':''}"><bdi>${din(p.net)}</bdi></b><div class="pl"><span>ربح الشغلات</span><b><bdi>${din(p.gain)}</bdi></b></div><div class="pl"><span>مصاريف مو مربوطة بشغلة</span><b><bdi>${din(p.out)}</bdi></b></div><div class="pl"><span>فلوس بعدها عند الزبائن</span><b><bdi>${din(p.due)}</bdi></b></div>`;
+ $('fxt').textContent=`سعر الصرف: الدولار ${num(f.usd)} دينار، و${num(f.cny)} يوان`;
+ $('plist').innerHTML=p.ops.map(({r,c,inn,cost,net})=>`<div class="row pf"><div class="top"><b>${esc(r.name)}</b><span class="amt ${net<0?'neg':''}"><bdi>${din(net)}</bdi></span></div><div class="sub">${esc(r.work)}، <bdi>${esc(r.date)}</bdi>${r.paid?'':'، الزبون بعده ما دفع'}<br>أخذت منه: <b>${money(r.price,r.cur)}</b>${conv(inn,r.cur,r.date)}<br>${c?`${c.owe?'بعدني ما دفعت للصيني':'دفعت للصيني'}: <b>${money(c.price,c.cur)}</b>${conv(cost,c.cur,c.date)}`:'ماكو دفع للصيني مسجل'}</div></div>`).join('')||'<p class="empty">ماكو شغلات مسجلة بعد</p>'}
 function render(){
  const jobs=rows.filter(r=>r.kind!=='out'),out=rows.filter(r=>r.kind==='out'),m=today().slice(0,7),un=jobs.filter(r=>!r.paid);
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
- $('sum').hidden=$('days').hidden=tab!=='sum';$('q').hidden=$('list').hidden=tab==='sum';
+ $('sum').hidden=$('days').hidden=tab!=='sum';$('profit').hidden=tab!=='profit';$('q').hidden=$('list').hidden=tab==='sum'||tab==='profit';
  $('add').textContent=tab==='out'?'+ مصروف جديد':'+ شغلة جديدة';
  if(!loaded){$('list').innerHTML='<p class="empty">دا أفتح الحسابات…</p>';return}
  $('owed').innerHTML=(both(sums(un)).map(x=>'<span>'+x+'</span>').join(''))||'<span>0</span>';
@@ -168,6 +195,7 @@ function render(){
  $('got').textContent=text(sums(day.get(d0)?.g||[]));
  $('spent').textContent=text(sums(day.get(d0)?.s||[]));
  $('days').innerHTML=[...day.keys()].filter(k=>k!==d0).sort().reverse().map(k=>{const x=day.get(k);return`<div class="row"><div class="top"><b><bdi>${esc(k)}</bdi></b></div>${part('استلمت',x.g)}${part('صرفت',x.s)}</div>`}).join('')||'<p class="empty">ماكو أيام سابقة مسجلة</p>';
+ if(tab==='profit')drawProfit();
  const q=$('q').value.trim().toLowerCase(),hit=r=>!q||(r.name+' '+(r.work||'')+' '+(r.to||'')+' '+(r.paid&&r.via||cnVia(r))).toLowerCase().includes(q),by=(a,b)=>String(b.date).localeCompare(String(a.date))||n(b.ts)-n(a.ts);
  let h='';
  if(tab==='debts'){
@@ -276,6 +304,11 @@ let had;$('vias').addEventListener('pointerdown',e=>{const i=e.target.closest('l
 $('vias').addEventListener('click',e=>{if(e.target.tagName==='INPUT'&&had===e.target){e.target.checked=false;had=null}});
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;render()}};
 $('owedBtn').onclick=$('owed').onclick=()=>{const o=$('owed');o.hidden=!o.hidden;$('owedBtn').setAttribute('aria-expanded',!o.hidden)};
+$('fx').firstElementChild.onclick=()=>{const f=fxAt(today());$('fxu').value=f.usd;$('fxc').value=f.cny;$('fxm').hidden=true};
+$('fxf').onsubmit=async e=>{e.preventDefault();const usd=parse($('fxu').value),cny=parse($('fxc').value),b=e.target.querySelector('button'),bad=m=>{$('fxm').textContent=m;$('fxm').hidden=false};
+ if(!(usd>0&&cny>0))return bad('اكتب السعرين أرقام، مثل 1520 و6.68');if(usd<100||usd>100000)return bad('اكتب سعر الدولار الواحد بالدينار، مثل 1520');if(cny>100)return bad('اكتب شكد يوان بالدولار الواحد، مثل 6.68');
+ const all=val('fxd')==='all',d=today(),list=all?[{date:'',usd,cny}]:[...fxs.filter(f=>f.date<d),{date:d,usd,cny}];
+ b.disabled=true;$('fxm').hidden=true;try{await db.doc('settings/rates').set({list});$('fx').open=false}catch(x){bad(why(x))}finally{b.disabled=false}};
 $('q').oninput=render;$('price').oninput=preview;$('f').onchange=preview;
 $('add').onclick=()=>open(null,tab==='out'?'out':'job');$('cancel').onclick=()=>$('dlg').close();
 let back=null;
@@ -285,12 +318,13 @@ async function start(s){s=s||{};tab=s.tab||'jobs';$('q').value=s.q||'';back=s.fo
  timer=setTimeout(()=>note(loaded?'ممكن الأرقام مو محدثة، النت ضعيف.':'الحسابات دا تتأخر. تأكد من النت.'),10000);
  db=s.db;
  combos.forEach(c=>c.start());
+ db.collection('settings').onSnapshot(sn=>{const l=sn.docs.find(x=>x.id==='rates')?.data().list;fxs=Array.isArray(l)&&l.length?[...l].sort((a,b)=>a.date.localeCompare(b.date)):[FX0];render()},()=>{});
  db.collection('ledger').onSnapshot(sn=>{rows=sn.docs.map(d=>({...d.data(),id:d.id,name:String(d.data().name||'')}));
   if(!sn.metadata.fromCache){clearTimeout(timer);note('')}
   if(!sn.metadata.fromCache||rows.length)loaded=true;render();
   if(back&&loaded){const r=rows.find(x=>x.id===back.id);if(r){open(r,back.kind,back.v);reNN()}back=null}
  },e=>{clearTimeout(timer);note(e?.code==='permission-denied'?'هذا الحساب ما عنده صلاحية على الحسابات.':'انقطع الاتصال بالحسابات. سد الموقع وافتحه من جديد.')});
 }
-window.startLedger=db=>start({db});window.ledgerRows=()=>loaded?rows:null;
+window.startLedger=db=>start({db});window.ledgerRows=()=>loaded?rows:null;window.ledgerProfit=profit;
 }
-</script><script type="module" src="app.js?v=bd43ca0c"></script></body></html>
+</script><script type="module" src="app.js?v=ab8fb584"></script></body></html>

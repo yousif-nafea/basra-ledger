@@ -40,10 +40,12 @@ $('excel').onclick=async()=>{const rows=window.ledgerRows?.();
  if(!rows)return tell('الحسابات بعدها ما انفتحت، جرب بعد شوية.');
  const s=[...rows].sort((a,b)=>String(b.date).localeCompare(String(a.date))||num(b.ts)-num(a.ts)),jobs=s.filter(r=>r.kind!=='out'),out=s.filter(r=>r.kind==='out'),c=r=>CUR[r.cur]||CUR.USD;
  const g=new Map();for(const r of jobs)if(!r.paid){const k=r.name.toLowerCase()+'|'+c(r);const o=g.get(k)||[r.name,0,c(r)];o[1]+=num(r.price);g.set(k,o)}
+ const P=window.ledgerProfit();
  const bytes=xlsx([
   {name:'الشغل',widths:[13,26,24,14,10,16,10,14,16],rows:[['التاريخ','الزبون','الشغلة','السعر','العملة','المكان','الحالة','تاريخ الدفع','التحويل'],...jobs.map(r=>[r.date,r.name,r.work,num(r.price),c(r),({in:'داخل العراق',out:'خارج العراق'})[r.place]||'',r.paid?'دفع':'ما دفع',r.paidAt||'',r.via||''])]},
   {name:'اللي أطلبهم',widths:[26,16,10],rows:[['الزبون','المبلغ','العملة'],...g.values()]},
-  {name:'المصاريف',widths:[13,34,24,14,10,14,16],rows:[['التاريخ','على شنو','إلمن','المبلغ','العملة','التحويل','الحالة'],...out.map(r=>[r.date,r.name,r.to||'',num(r.price),c(r),r.via||'',r.owe?'بعدني ما دفعت':'مدفوع'])]}]);
+  {name:'المصاريف',widths:[13,34,24,14,10,14,16],rows:[['التاريخ','على شنو','إلمن','المبلغ','العملة','التحويل','الحالة'],...out.map(r=>[r.date,r.name,r.to||'',num(r.price),c(r),r.via||'',r.owe?'بعدني ما دفعت':'مدفوع'])]},
+  {name:'الربح',widths:[13,26,20,14,10,16,14,10,16,16],rows:[['التاريخ','الزبون','الشغلة','أخذت منه','العملة','بالدينار','دفعت للصيني','العملة','بالدينار','الربح بالدينار'],...P.ops.map(({r,c:k,inn,cost,net})=>[r.date,r.name,r.work,num(r.price),c(r),Math.round(inn),k?num(k.price):'',k?c(k):'',Math.round(cost),Math.round(net)]),['','ربح الشغلات','','','','','','','',Math.round(P.gain)],['','مصاريف مو مربوطة بشغلة','','','','','','','',Math.round(P.out)],['','صافي الربح كله','','','','','','','',Math.round(P.net)]]}]);
  const d=new Date(),name=`Basra EV Tech ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.xlsx`,file=new File([bytes],name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
  tell('');
  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{return await navigator.share({files:[file]})}catch(e){if(e.name==='AbortError')return}}
