@@ -23,7 +23,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px}
 #pend{background:#4a3410;border-radius:8px;padding:10px 14px;margin:14px 0 0}
 #tools{border-top:1px solid var(--line);margin-top:26px;padding-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #tools>button,#tools>label{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;border:1px solid var(--line);border-radius:8px;background:none;padding:6px 8px;color:var(--soft);font-size:15px;cursor:pointer;position:relative}
-#tools #excel{grid-column:1/-1;color:var(--lime);border-color:var(--lime);font-weight:700;font-size:17px}#tools input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:0}#tools label:focus-within{outline:3px solid var(--lime)}
+#tools #excel,#tools #report{grid-column:1/-1;color:var(--lime);border-color:var(--lime);font-weight:700;font-size:17px}#tools input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:0}#tools label:focus-within{outline:3px solid var(--lime)}
+#rw{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:48px;margin-top:4px}#rgo{width:100%;margin-top:16px;min-height:52px;border:0;border-radius:10px;background:var(--lime);color:#0a1f12;font-weight:900;font-size:18px}#rgo:disabled{opacity:.6}#rdlg .plain{width:100%;margin-top:8px;border:0;background:none;color:var(--soft);text-decoration:underline}#rmsg{color:var(--warn)}
 #tmsg{grid-column:1/-1;margin:0;color:var(--warn)}
 </style></head><body>
 <p id="boot">دا أفتح…</p>
@@ -93,7 +94,7 @@ nav button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(
 </style>
 <input id="q" type="search" placeholder="دوّر باسم الزبون أو الشغلة" aria-label="بحث">
 <section id="list"></section>
-<div id="tools"><button id="excel">تنزيل نسخة Excel</button><label>نقل الحسابات القديمة<input id="imp" type="file" accept=".json,application/json"></label><button id="logout">تسجيل خروج</button><p id="tmsg" role="status" hidden></p></div>
+<div id="tools"><button id="report">تقرير أسبوعي PDF</button><button id="excel">تنزيل نسخة Excel</button><label>نقل الحسابات القديمة<input id="imp" type="file" accept=".json,application/json"></label><button id="logout">تسجيل خروج</button><p id="tmsg" role="status" hidden></p></div>
 </main>
 <button id="add">+ شغلة جديدة</button>
 <div id="toast" role="status" hidden><span></span><button>تراجع</button></div>
@@ -139,6 +140,7 @@ form .nn,form .ren{background:var(--card)}
 <p id="err" role="alert" hidden></p>
 <div class="end"><button id="save">حفظ</button><button type="button" id="cancel">إلغاء</button><button type="button" id="del">حذف</button></div>
 </form></dialog>
+<dialog id="rdlg" aria-labelledby="rt"><h2 id="rt">تقرير أسبوعي PDF</h2><label>أي أسبوع؟<select id="rw"></select></label><p id="rmsg" role="alert" hidden>ما كدرت أسوي الملف. جرب مرة ثانية.</p><button id="rgo">سوي التقرير</button><button class="plain" id="rx">إلغاء</button></dialog>
 <dialog id="how" aria-labelledby="ht"><h2 id="ht">التحويل عن طريق</h2><div class="seg" id="hows"></div><button class="plain" data-v="">دفع بدون ما أحدد</button><button class="plain" data-x>إلغاء</button></dialog>
 </div>
 <script>
@@ -330,4 +332,4 @@ async function start(s){s=s||{};tab=s.tab||'jobs';$('q').value=s.q||'';back=s.fo
 }
 window.startLedger=db=>start({db});window.ledgerRows=()=>loaded?rows:null;window.ledgerProfit=profit;
 }
-</script><script type="module" src="app.js?v=801a6f2c"></script></body></html>
+</script><script type="module" src="app.js?v=90156b30"></script></body></html>
