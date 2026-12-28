@@ -66,7 +66,7 @@ nav button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(
 </style>
 <section id="profit" hidden><div class="big" id="ptot"></div>
 <details class="fx" id="fx"><summary><span id="fxt"></span><b>تغيير</b></summary><form id="fxf" novalidate>
-<label>الدولار شكد بالدينار؟<input id="fxu" inputmode="decimal" autocomplete="off"></label><label>الدولار شكد باليوان؟<input id="fxc" inputmode="decimal" autocomplete="off"></label>
+<label>الدولار اللي تاخذه من الزبون، شكد بالدينار؟ (سعر السوق)<input id="fxs" inputmode="decimal" autocomplete="off"></label><label>الدولار اللي تدفع بيه للصيني، شكد بالدينار؟<input id="fxu" inputmode="decimal" autocomplete="off"></label><label>الدولار شكد باليوان؟<input id="fxc" inputmode="decimal" autocomplete="off"></label>
 <fieldset><legend>السعر الجديد يمشي على</legend><div class="seg"><label><input type="radio" name="fxd" value="now" checked><span>من اليوم وطالع</span></label><label><input type="radio" name="fxd" value="all"><span>كل الشغلات</span></label></div></fieldset>
 <p id="fxm" role="alert" hidden></p><button>حفظ السعر</button></form></details>
 <div id="plist"></div></section>
@@ -167,19 +167,21 @@ const text=t=>both(t).join('\n')||'0';
 const wa=a=>'https://wa.me/?text='+encodeURIComponent('السلام عليكم '+a[0].name+'\nاطلبك :\n'+a.map(r=>'- '+(r.work||'')+': '+money(r.price,r.cur)+' ('+r.date+')').join('\n')+'\n\nالمجموع الكلي: '+both(sums(a)).join(' و ')+' اللي اطلبك\nBasra EV Tech');
 function note(m){$('note').textContent=m||'';$('note').hidden=!m}
 // الربح بالدينار. سعر الصرف محفوظ بتاريخه حتى الربح القديم ما يتغير إذا تغير السعر
-const FX0={date:'',usd:1520,cny:6.68};let fxs=[FX0];
+// mkt: سعر السوق للدولار المستلم من الزبون، usd: سعر الدفع للصيني
+const FX0={date:'',mkt:1684,usd:1520,cny:6.68},mk=f=>f.mkt||FX0.mkt;let fxs=[FX0];
 const fxAt=d=>fxs.filter(f=>f.date<=String(d||'')).pop()||fxs[0];
 const iqd=(v,c,d)=>{const f=fxAt(d);return cu(c)==='IQD'?n(v):cu(c)==='CNY'?n(v)/f.cny*f.usd:n(v)*f.usd},din=v=>(Math.round(v)<0?'خسارة ':'')+Math.abs(Math.round(v)).toLocaleString('en-US')+' دينار';
 function profit(){
+ const got=r=>cu(r.cur)==='USD'?n(r.price)*mk(fxAt(r.date)):iqd(r.price,r.cur,r.date);
  const by=(a,b)=>String(b.date).localeCompare(String(a.date))||n(b.ts)-n(a.ts),ids=new Set(rows.map(r=>r.id));
- const ops=rows.filter(r=>r.kind!=='out').sort(by).map(r=>{const c=costRow(r.id),inn=iqd(r.price,r.cur,r.date),cost=c?iqd(c.price,c.cur,c.date):0;return{r,c,inn,cost,net:inn-cost}});
+ const ops=rows.filter(r=>r.kind!=='out').sort(by).map(r=>{const c=costRow(r.id),inn=got(r),cost=c?iqd(c.price,c.cur,c.date):0;return{r,c,inn,cost,net:inn-cost}});
  const other=rows.filter(r=>r.kind==='out'&&!(/-cn$/.test(r.id)&&ids.has(r.id.slice(0,-3)))).sort(by).map(r=>({r,v:iqd(r.price,r.cur,r.date)})),add=(a,k)=>a.reduce((s,x)=>s+x[k],0);
  const gain=add(ops,'net'),out=add(other,'v');return{ops,other,gain,out,net:gain-out,due:add(ops.filter(o=>!o.r.paid),'inn')}}
 function drawProfit(){
- const p=profit(),f=fxAt(today()),conv=(v,c,d)=>cu(c)==='IQD'?'':` (بالعراقي ${din(v)} على سعر الصرف ${num(fxAt(d).usd)})`;
+ const p=profit(),f=fxAt(today()),conv=(v,c,d,s)=>cu(c)==='IQD'?'':` (بالعراقي ${din(v)} على سعر ${s&&cu(c)==='USD'?'السوق '+num(mk(fxAt(d))):'الصرف '+num(fxAt(d).usd)})`;
  $('ptot').innerHTML=`<span>صافي الربح كله</span><b class="${p.net<0?'neg':''}"><bdi>${din(p.net)}</bdi></b><div class="pl"><span>ربح الشغلات</span><b><bdi>${din(p.gain)}</bdi></b></div><div class="pl"><span>مصاريف مو مربوطة بشغلة</span><b><bdi>${din(p.out)}</bdi></b></div><div class="pl"><span>فلوس بعدها عند الزبائن</span><b><bdi>${din(p.due)}</bdi></b></div>`;
- $('fxt').textContent=`سعر الصرف: الدولار ${num(f.usd)} دينار، و${num(f.cny)} يوان`;
- $('plist').innerHTML=p.ops.map(({r,c,inn,cost,net})=>`<div class="row pf"><div class="top"><b>${esc(r.name)}</b><span class="amt ${net<0?'neg':''}"><bdi>${din(net)}</bdi></span></div><div class="sub">${esc(r.work)}، <bdi>${esc(r.date)}</bdi>${r.paid?'':'، الزبون بعده ما دفع'}<br>أخذت منه: <b>${money(r.price,r.cur)}</b>${conv(inn,r.cur,r.date)}<br>${c?`${c.owe?'بعدني ما دفعت للصيني':'دفعت للصيني'}: <b>${money(c.price,c.cur)}</b>${conv(cost,c.cur,c.date)}`:'ماكو دفع للصيني مسجل'}</div></div>`).join('')||'<p class="empty">ماكو شغلات مسجلة بعد</p>'}
+ $('fxt').textContent=`الدولار: من الزبون ${num(mk(f))}، للصيني ${num(f.usd)}، ويساوي ${num(f.cny)} يوان`;
+ $('plist').innerHTML=p.ops.map(({r,c,inn,cost,net})=>`<div class="row pf"><div class="top"><b>${esc(r.name)}</b><span class="amt ${net<0?'neg':''}"><bdi>${din(net)}</bdi></span></div><div class="sub">${esc(r.work)}، <bdi>${esc(r.date)}</bdi>${r.paid?'':'، الزبون بعده ما دفع'}<br>أخذت منه: <b>${money(r.price,r.cur)}</b>${conv(inn,r.cur,r.date,true)}<br>${c?`${c.owe?'بعدني ما دفعت للصيني':'دفعت للصيني'}: <b>${money(c.price,c.cur)}</b>${conv(cost,c.cur,c.date)}`:'ماكو دفع للصيني مسجل'}</div></div>`).join('')||'<p class="empty">ماكو شغلات مسجلة بعد</p>'}
 function render(){
  const jobs=rows.filter(r=>r.kind!=='out'),out=rows.filter(r=>r.kind==='out'),m=today().slice(0,7),un=jobs.filter(r=>!r.paid);
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
@@ -304,10 +306,10 @@ let had;$('vias').addEventListener('pointerdown',e=>{const i=e.target.closest('l
 $('vias').addEventListener('click',e=>{if(e.target.tagName==='INPUT'&&had===e.target){e.target.checked=false;had=null}});
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;render()}};
 $('owedBtn').onclick=$('owed').onclick=()=>{const o=$('owed');o.hidden=!o.hidden;$('owedBtn').setAttribute('aria-expanded',!o.hidden)};
-$('fx').firstElementChild.onclick=()=>{const f=fxAt(today());$('fxu').value=f.usd;$('fxc').value=f.cny;$('fxm').hidden=true};
-$('fxf').onsubmit=async e=>{e.preventDefault();const usd=parse($('fxu').value),cny=parse($('fxc').value),b=e.target.querySelector('button'),bad=m=>{$('fxm').textContent=m;$('fxm').hidden=false};
- if(!(usd>0&&cny>0))return bad('اكتب السعرين أرقام، مثل 1520 و6.68');if(usd<100||usd>100000)return bad('اكتب سعر الدولار الواحد بالدينار، مثل 1520');if(cny>100)return bad('اكتب شكد يوان بالدولار الواحد، مثل 6.68');
- const all=val('fxd')==='all',d=today(),list=all?[{date:'',usd,cny}]:[...fxs.filter(f=>f.date<d),{date:d,usd,cny}];
+$('fx').firstElementChild.onclick=()=>{const f=fxAt(today());$('fxs').value=mk(f);$('fxu').value=f.usd;$('fxc').value=f.cny;$('fxm').hidden=true};
+$('fxf').onsubmit=async e=>{e.preventDefault();const mkt=parse($('fxs').value),usd=parse($('fxu').value),cny=parse($('fxc').value),b=e.target.querySelector('button'),bad=m=>{$('fxm').textContent=m;$('fxm').hidden=false};
+ if(!(mkt>0&&usd>0&&cny>0))return bad('اكتب الأسعار أرقام، مثل 1684 و1520 و6.68');if([mkt,usd].some(x=>x<100||x>100000))return bad('اكتب سعر الدولار الواحد بالدينار، مثل 1520');if(cny>100)return bad('اكتب شكد يوان بالدولار الواحد، مثل 6.68');
+ const all=val('fxd')==='all',d=today(),list=all?[{date:'',mkt,usd,cny}]:[...fxs.filter(f=>f.date<d),{date:d,mkt,usd,cny}];
  b.disabled=true;$('fxm').hidden=true;try{await db.doc('settings/rates').set({list});$('fx').open=false}catch(x){bad(why(x))}finally{b.disabled=false}};
 $('q').oninput=render;$('price').oninput=preview;$('f').onchange=preview;
 $('add').onclick=()=>open(null,tab==='out'?'out':'job');$('cancel').onclick=()=>$('dlg').close();
@@ -327,4 +329,4 @@ async function start(s){s=s||{};tab=s.tab||'jobs';$('q').value=s.q||'';back=s.fo
 }
 window.startLedger=db=>start({db});window.ledgerRows=()=>loaded?rows:null;window.ledgerProfit=profit;
 }
-</script><script type="module" src="app.js?v=ab8fb584"></script></body></html>
+</script><script type="module" src="app.js?v=653c34aa"></script></body></html>
