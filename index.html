@@ -167,9 +167,9 @@ const text=t=>both(t).join('\n')||'0';
 const wa=a=>'https://wa.me/?text='+encodeURIComponent('السلام عليكم '+a[0].name+'\nاطلبك :\n'+a.map(r=>'- '+(r.work||'')+': '+money(r.price,r.cur)+' ('+r.date+')').join('\n')+'\n\nالمجموع الكلي: '+both(sums(a)).join(' و ')+' اللي اطلبك\nBasra EV Tech');
 function note(m){$('note').textContent=m||'';$('note').hidden=!m}
 // الربح بالدينار. سعر الصرف محفوظ بتاريخه حتى الربح القديم ما يتغير إذا تغير السعر
-// cny من دفعة حقيقية: 200 يوان = 46,133 دينار على 1520
+// cny من دفعة حقيقية: 200 يوان = 46,133 دينار، يعني الدولار 1541
 // mkt: سعر السوق للدولار المستلم من الزبون، usd: سعر الدفع للصيني
-const FX0={date:'',mkt:1684,usd:1520,cny:6.5896},mk=f=>f.mkt||FX0.mkt;let fxs=[FX0];
+const FX0={date:'',mkt:1684,usd:1541,cny:6.68},mk=f=>f.mkt||FX0.mkt;let fxs=[FX0];
 const fxAt=d=>fxs.filter(f=>f.date<=String(d||'')).pop()||fxs[0];
 const iqd=(v,c,d)=>{const f=fxAt(d);return cu(c)==='IQD'?n(v):cu(c)==='CNY'?n(v)/f.cny*f.usd:n(v)*f.usd},din=v=>(Math.round(v)<0?'خسارة ':'')+Math.abs(Math.round(v)).toLocaleString('en-US')+' دينار';
 function profit(){
@@ -309,7 +309,7 @@ document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(
 $('owedBtn').onclick=$('owed').onclick=()=>{const o=$('owed');o.hidden=!o.hidden;$('owedBtn').setAttribute('aria-expanded',!o.hidden)};
 $('fx').firstElementChild.onclick=()=>{const f=fxAt(today());$('fxs').value=mk(f);$('fxu').value=f.usd;$('fxc').value=f.cny;$('fxm').hidden=true};
 $('fxf').onsubmit=async e=>{e.preventDefault();const mkt=parse($('fxs').value),usd=parse($('fxu').value),cny=parse($('fxc').value),b=e.target.querySelector('button'),bad=m=>{$('fxm').textContent=m;$('fxm').hidden=false};
- if(!(mkt>0&&usd>0&&cny>0))return bad('اكتب الأسعار أرقام، مثل 1684 و1520 و6.59');if([mkt,usd].some(x=>x<100||x>100000))return bad('اكتب سعر الدولار الواحد بالدينار، مثل 1520');if(cny>100)return bad('اكتب شكد يوان بالدولار الواحد، مثل 6.59');
+ if(!(mkt>0&&usd>0&&cny>0))return bad('اكتب الأسعار أرقام، مثل 1684 و1541 و6.68');if([mkt,usd].some(x=>x<100||x>100000))return bad('اكتب سعر الدولار الواحد بالدينار، مثل 1541');if(cny>100)return bad('اكتب شكد يوان بالدولار الواحد، مثل 6.68');
  const all=val('fxd')==='all',d=today(),list=all?[{date:'',mkt,usd,cny}]:[...fxs.filter(f=>f.date<d),{date:d,mkt,usd,cny}];
  b.disabled=true;$('fxm').hidden=true;try{await db.doc('settings/rates').set({list});$('fx').open=false}catch(x){bad(why(x))}finally{b.disabled=false}};
 $('q').oninput=render;$('price').oninput=preview;$('f').onchange=preview;
@@ -330,4 +330,4 @@ async function start(s){s=s||{};tab=s.tab||'jobs';$('q').value=s.q||'';back=s.fo
 }
 window.startLedger=db=>start({db});window.ledgerRows=()=>loaded?rows:null;window.ledgerProfit=profit;
 }
-</script><script type="module" src="app.js?v=e52c5501"></script></body></html>
+</script><script type="module" src="app.js?v=801a6f2c"></script></body></html>
