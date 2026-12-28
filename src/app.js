@@ -43,7 +43,7 @@ $('excel').onclick=async()=>{const rows=window.ledgerRows?.();
  const bytes=xlsx([
   {name:'الشغل',widths:[13,26,24,14,10,16,10,14,16],rows:[['التاريخ','الزبون','الشغلة','السعر','العملة','المكان','الحالة','تاريخ الدفع','التحويل'],...jobs.map(r=>[r.date,r.name,r.work,num(r.price),c(r),r.place==='out'?'خارج العراق':'داخل العراق',r.paid?'دفع':'ما دفع',r.paidAt||'',r.via||''])]},
   {name:'اللي أطلبهم',widths:[26,16,10],rows:[['الزبون','المبلغ','العملة'],...g.values()]},
-  {name:'المصاريف',widths:[13,28,24,14,10],rows:[['التاريخ','على شنو','إلمن','المبلغ','العملة'],...out.map(r=>[r.date,r.name,r.to||'',num(r.price),c(r)])]}]);
+  {name:'المصاريف',widths:[13,34,24,14,10,14,16],rows:[['التاريخ','على شنو','إلمن','المبلغ','العملة','التحويل','الحالة'],...out.map(r=>[r.date,r.name,r.to||'',num(r.price),c(r),r.via||'',r.owe?'بعدني ما دفعت':'مدفوع'])]}]);
  const d=new Date(),name=`Basra EV Tech ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.xlsx`,file=new File([bytes],name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
  tell('');
  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{return await navigator.share({files:[file]})}catch(e){if(e.name==='AbortError')return}}
@@ -59,4 +59,10 @@ $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
   for(let i=0;i<todo.length;i+=400){const b=writeBatch(fs);todo.slice(i,i+400).forEach(([c,id,d])=>b.set(doc(fs,c,id),d));await b.commit()}
   tell(todo.length?`تم. انضافت ${n} من الشغلات والمصاريف.`:'كلشي منقول من قبل، ماكو شي جديد.')
  }catch{tell('ما اكتمل النقل. تأكد من النت واختار الملف مرة ثانية، وما يتكرر شي.')}};
-if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+// التعديل الجديد يوصل وحده: يفحص كل ما ينفتح الموقع، ويحدّث الصفحة إذا ماكو نافذة مفتوحة
+if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+ const sw=navigator.serviceWorker,had=!!sw.controller;let fresh=false;
+ const go=()=>{if(fresh&&!document.querySelector('dialog[open]')&&!$('pass').value){fresh=false;location.reload()}};
+ sw.addEventListener('controllerchange',()=>{if(had){fresh=true;go()}});
+ document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>setTimeout(go,8000)));
+ sw.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})}))}

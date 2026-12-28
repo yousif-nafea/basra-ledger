@@ -71,6 +71,7 @@ nav button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(
 .act .wa{display:inline-flex;align-items:center;min-height:44px;border-radius:8px;border:1px solid var(--lime);color:var(--lime);padding:4px 14px;font-weight:700;text-decoration:none}
 .item{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0;margin-top:8px}
 .item+.item{margin-top:0}.item button{border-radius:8px;border:1px solid var(--warn);color:var(--warn);background:none;padding:4px 12px;font-weight:700;white-space:nowrap}
+.item .cn{margin-top:6px;white-space:normal;text-align:start}.item .cn.ok{border-color:var(--line);color:var(--soft);font-weight:400}
 .tot{color:var(--lime);text-align:end}.tot div{white-space:nowrap}
 .empty{text-align:center;color:var(--soft);padding:34px 10px}
 #add{position:fixed;bottom:18px;left:16px;right:16px;max-width:648px;margin:auto;background:var(--lime);color:#0a1f12;border:0;border-radius:12px;font-weight:900;font-size:19px;min-height:56px}
@@ -93,7 +94,7 @@ fieldset{border:0;padding:0;margin:0}.seg{display:grid;grid-template-columns:1fr
 .seg span{display:block;text-align:center;border:1px solid var(--line);border-radius:8px;padding:8px}
 .seg :checked+span{background:var(--lime);color:#0a1f12;border-color:var(--lime);font-weight:700}
 .seg :focus-visible+span{outline:3px solid #fff}
-#show{color:var(--lime);font-weight:700;min-height:1.6em}#err{color:var(--warn);margin:0}
+#fcp{display:grid;gap:12px}#show,#cshow{color:var(--lime);font-weight:700;min-height:1.6em}#err{color:var(--warn);margin:0}
 .end{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:-18px;background:var(--card);padding:10px 0 18px;margin-bottom:-18px}
 #how .seg button{border:1px solid var(--line);border-radius:8px;background:none;padding:8px}#how .plain{width:100%;margin-top:12px;border:0;background:none;color:var(--soft);text-decoration:underline}.end button{border-radius:10px;border:1px solid var(--line);background:none;padding:8px 18px}
 .end #save{background:var(--lime);color:#0a1f12;border:0;font-weight:900;flex:1}.end #del{color:#ffaaa0}
@@ -116,6 +117,8 @@ form .nn,form .ren{background:var(--card)}
 <div class="combo" id="wbox"></div>
 <div><label>السعر<input id="price" inputmode="decimal" autocomplete="off"></label><div id="show"></div></div>
 <fieldset><legend>العملة</legend><div class="seg three"><label><input type="radio" id="usd" name="cur" value="USD"><span>دولار</span></label><label><input type="radio" id="iqd" name="cur" value="IQD"><span>دينار</span></label><label><input type="radio" id="cny" name="cur" value="CNY"><span>يوان</span></label></div></fieldset>
+<div id="fc" hidden><label>شكد دفعت للصيني؟<input id="cost" inputmode="decimal" autocomplete="off"></label><div id="cshow"></div><fieldset><legend>عملة اللي دفعته للصيني</legend><div class="seg three"><label><input type="radio" name="ccur" value="USD"><span>دولار</span></label><label><input type="radio" name="ccur" value="IQD"><span>دينار</span></label><label><input type="radio" name="ccur" value="CNY"><span>يوان</span></label></div></fieldset></div>
+<div id="fcp" hidden><fieldset><legend>دفعت للصيني لو بعدك؟</legend><div class="seg"><label><input type="radio" name="cpaid" value="0"><span>بعدني ما دفعت</span></label><label><input type="radio" name="cpaid" value="1"><span>دفعت له</span></label></div></fieldset><fieldset id="fcv"><legend>دفعت له عن طريق</legend><div class="seg"><label><input type="radio" name="cvia" value="علي باي"><span>علي باي</span></label><label><input type="radio" name="cvia" value="غير طريقة"><span>غير طريقة</span></label></div></fieldset></div>
 <fieldset id="fp"><legend>الزبون وين؟</legend><div class="seg"><label><input type="radio" id="in" name="place" value="in"><span>داخل العراق</span></label><label><input type="radio" id="outside" name="place" value="out"><span>خارج العراق</span></label></div></fieldset>
 <fieldset id="fd"><legend>دفع؟</legend><div class="seg"><label><input type="radio" id="no" name="paid" value="0"><span>ما دفع</span></label><label><input type="radio" id="yes" name="paid" value="1"><span>دفع</span></label></div></fieldset>
 <fieldset id="fv"><legend>التحويل عن طريق</legend><div class="seg" id="vias"></div></fieldset>
@@ -134,12 +137,18 @@ const CUR={USD:'دولار',IQD:'دينار',CNY:'يوان'},cu=c=>CUR[c]?c:'USD
 const VIA=['ماستر كارد','باينص','FIB','زين كاش','ويل'];
 $('vias').innerHTML=VIA.map((v,i)=>`<label><input type="radio" id="via${i}" name="via" value="${v}"><span>${v}</span></label>`).join('');
 $('hows').innerHTML=VIA.map(v=>`<button data-v="${v}">${v}</button>`).join('');
-let db=null,rows=[],loaded=false,tab='jobs',editing=null,kind='job',timer,busy=new Set();
+let jid='',db=null,rows=[],loaded=false,tab='jobs',editing=null,kind='job',timer,busy=new Set();
 // يقبل الأرقام العربية والفواصل
 function parse(s){s=s.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[\s٬،]/g,'').replace(/٫/g,'.');
  if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');else s=s.replace(',','.');
  return /^\d+(\.\d+)?$/.test(s)?+s:NaN}
 const sums=a=>{const t={USD:0,IQD:0,CNY:0};a.forEach(r=>t[cu(r.cur)]+=n(r.price));return t};
+// دفع الصيني: مصروف مربوط بالشغلة، رقمه رقم الشغلة + -cn
+const cnWork=w=>/adb|تحديث/i.test(w||''),costRow=id=>id?rows.find(x=>x.id===id+'-cn'):null;
+// owe: مصروف الصيني بعده ما مدفوع، وما ينحسب بالمصروف اليومي
+const isCn=r=>r.kind==='out'&&(/-cn$/.test(r.id)||cnWork(r.name)),cnVia=r=>isCn(r)&&!r.owe?r.via||'علي باي':'';
+const cnText=r=>{const c=costRow(r.id);return c?(c.owe?'بعدني ما دفعت للصيني: '+money(c.price,c.cur):'دفعت للصيني: '+money(c.price,c.cur)+'، '+esc(cnVia(c))):cnWork(r.work)&&r.nocost?'دفعت للصيني: 0':''};
+const cnBtn=r=>{const t=cnText(r);return t||cnWork(r.work)?`<br><button class="cn ${t&&!costRow(r.id)?.owe?'ok':''}" data-edit="${esc(r.id)}" data-cost>${t||'شكد دفعت للصيني؟'}</button>`:''};
 const both=t=>Object.keys(CUR).filter(c=>t[c]).map(c=>money(t[c],c));
 const text=t=>both(t).join('\n')||'0';
 const wa=a=>'https://wa.me/?text='+encodeURIComponent('السلام عليكم '+a[0].name+'\nاطلبك :\n'+a.map(r=>'- '+(r.work||'')+': '+money(r.price,r.cur)+' ('+r.date+')').join('\n')+'\n\nالمجموع الكلي: '+both(sums(a)).join(' و ')+' اللي اطلبك\nBasra EV Tech');
@@ -152,25 +161,27 @@ function render(){
  if(!loaded){$('list').innerHTML='<p class="empty">دا أفتح الحسابات…</p>';return}
  $('owed').innerHTML=(both(sums(un)).map(x=>'<span>'+x+'</span>').join(''))||'<span>0</span>';
  const d0=today(),day=new Map(),put=(k,t,r)=>{k=String(k||'');if(!k)return;day.has(k)||day.set(k,{g:[],s:[]});day.get(k)[t].push(r)};
- jobs.filter(r=>r.paid).forEach(r=>put(r.paidAt||r.date,'g',r));out.forEach(r=>put(r.date,'s',r));
- const det=a=>[...a].sort((x,y)=>n(y.ts)-n(x.ts)).map(r=>{const s=(r.kind==='out'?[r.to&&'إلى: '+r.to]:[r.work,r.via&&'التحويل: '+r.via]).filter(Boolean).join('، ');return`<div class="item"><span>${esc(r.name)}${s?'<br><span class="sub">'+esc(s)+'</span>':''}</span><span class="amt">${money(r.price,r.cur)}</span></div>`}).join('');
+ jobs.filter(r=>r.paid).forEach(r=>put(r.paidAt||r.date,'g',r));out.filter(r=>!r.owe).forEach(r=>put(r.date,'s',r));
+ const det=a=>[...a].sort((x,y)=>n(y.ts)-n(x.ts)).map(r=>{const s=(r.kind==='out'?[r.to&&'إلى: '+r.to,cnVia(r)&&'التحويل: '+cnVia(r)]:[r.work,r.via&&'التحويل: '+r.via]).filter(Boolean).join('، ');return`<div class="item"><span>${esc(r.name)}${s?'<br><span class="sub">'+esc(s)+'</span>':''}</span><span class="amt">${money(r.price,r.cur)}</span></div>`}).join('');
  const part=(t,a)=>`<div class="dh"><span>${t}</span><b>${both(sums(a)).join('<br>')||'0'}</b></div><div class="dt">${det(a)}</div>`;
  $('gotd').innerHTML=det(day.get(d0)?.g||[]);$('spentd').innerHTML=det(day.get(d0)?.s||[]);
  $('got').textContent=text(sums(day.get(d0)?.g||[]));
  $('spent').textContent=text(sums(day.get(d0)?.s||[]));
  $('days').innerHTML=[...day.keys()].filter(k=>k!==d0).sort().reverse().map(k=>{const x=day.get(k);return`<div class="row"><div class="top"><b><bdi>${esc(k)}</bdi></b></div>${part('استلمت',x.g)}${part('صرفت',x.s)}</div>`}).join('')||'<p class="empty">ماكو أيام سابقة مسجلة</p>';
- const q=$('q').value.trim().toLowerCase(),hit=r=>!q||(r.name+' '+(r.work||'')+' '+(r.to||'')+' '+(r.paid&&r.via||'')).toLowerCase().includes(q),by=(a,b)=>String(b.date).localeCompare(String(a.date))||n(b.ts)-n(a.ts);
+ const q=$('q').value.trim().toLowerCase(),hit=r=>!q||(r.name+' '+(r.work||'')+' '+(r.to||'')+' '+(r.paid&&r.via||cnVia(r))).toLowerCase().includes(q),by=(a,b)=>String(b.date).localeCompare(String(a.date))||n(b.ts)-n(a.ts);
  let h='';
  if(tab==='debts'){
   const g=new Map();un.filter(hit).sort(by).forEach(r=>{const k=r.name.toLowerCase();g.has(k)||g.set(k,[]);g.get(k).push(r)});
-  h=[...g.values()].map(a=>`<div class="row"><div class="top"><b>${esc(a[0].name)}</b><div class="amt tot">${both(sums(a)).map(x=>'<div>'+x+'</div>').join('')}</div></div>${a.map(r=>`<div class="item"><span>${esc(r.work)}<br><span class="sub">${money(r.price,r.cur)}، <bdi>${esc(r.date)}</bdi></span></span><button data-pay="${esc(r.id)}">دفعلي</button></div>`).join('')}<div class="act"><a class="wa" href="${esc(wa(a))}" target="_blank" rel="noopener">أرسل له الحساب على الواتساب</a></div></div>`).join('')||`<p class="empty">${q?'ماكو نتيجة بهذا الاسم':'ماكو أحد تطلبه هسه'}</p>`;
+  h=[...g.values()].map(a=>`<div class="row"><div class="top"><b>${esc(a[0].name)}</b><div class="amt tot">${both(sums(a)).map(x=>'<div>'+x+'</div>').join('')}</div></div>${a.map(r=>`<div class="item"><span>${esc(r.work)}<br><span class="sub">${money(r.price,r.cur)}، <bdi>${esc(r.date)}</bdi></span>${cnBtn(r)}</span><button data-pay="${esc(r.id)}">دفعلي</button></div>`).join('')}<div class="act"><a class="wa" href="${esc(wa(a))}" target="_blank" rel="noopener">أرسل له الحساب على الواتساب</a></div></div>`).join('')||`<p class="empty">${q?'ماكو نتيجة بهذا الاسم':'ماكو أحد تطلبه هسه'}</p>`;
  }else{
-  h=(tab==='out'?out:jobs).filter(hit).sort(by).map(r=>`<div class="row"><div class="top"><b>${esc(r.name)}</b><span class="amt">${money(r.price,r.cur)}</span></div><div class="sub">${tab==='out'?(r.to?'إلى: '+esc(r.to)+'، ':''):esc(r.work)+'، '+(r.place==='out'?'خارج العراق':'داخل العراق')+'، '}<bdi>${esc(r.date)}</bdi>${r.paid&&r.via?'<br>التحويل: '+esc(r.via):''}</div><div class="act">${tab==='out'?'':`<button class="pay ${r.paid?'ok':''}" data-pay="${esc(r.id)}">${r.paid?'دفع ✓':'ما دفع'}</button>`}<button class="edit" data-edit="${esc(r.id)}">تعديل</button></div></div>`).join('')||`<p class="empty">${q?'ماكو نتيجة':tab==='out'?'ماكو مصاريف مسجلة بعد':'اضغط «شغلة جديدة» وسجل أول زبون'}</p>`;
+  h=(tab==='out'?out:jobs).filter(hit).sort(by).map(r=>`<div class="row"><div class="top"><b>${esc(r.name)}</b><span class="amt">${money(r.price,r.cur)}</span></div><div class="sub">${tab==='out'?(r.to?'إلى: '+esc(r.to)+'، ':''):esc(r.work)+'، '+(r.place==='out'?'خارج العراق':'داخل العراق')+'، '}<bdi>${esc(r.date)}</bdi>${r.paid&&r.via?'<br>التحويل: '+esc(r.via):cnVia(r)?'<br>التحويل: '+esc(cnVia(r)):''}${tab!=='out'&&cnText(r)?'<br>'+cnText(r):''}</div><div class="act">${tab==='out'?isCn(r)?`<button class="pay ${r.owe?'':'ok'}" data-cpay="${esc(r.id)}">${r.owe?'بعدني ما دفعت':'دفعت له ✓'}</button>`:'':`<button class="pay ${r.paid?'ok':''}" data-pay="${esc(r.id)}">${r.paid?'دفع ✓':'ما دفع'}</button>`}<button class="edit" data-edit="${esc(r.id)}">تعديل</button></div></div>`).join('')||`<p class="empty">${q?'ماكو نتيجة':tab==='out'?'ماكو مصاريف مسجلة بعد':'اضغط «شغلة جديدة» وسجل أول زبون'}</p>`;
  }
  $('list').innerHTML=h;
 }
 const pick=(k,v)=>document.querySelectorAll(`[name=${k}]`).forEach(e=>e.checked=e.value===v),val=k=>document.querySelector(`[name=${k}]:checked`)?.value;
-function preview(){$('fv').hidden=kind==='out'||val('paid')!=='1';const v=parse($('price').value);$('show').textContent=v>0?money(v,val('cur')):''}
+const needCost=()=>kind!=='out'&&(cnWork($('work').value)||!!costRow(editing));
+const cnOut=()=>kind==='out'&&(cnWork($('item').value)||/-cn$/.test(editing||''));
+function preview(){$('fc').hidden=!needCost();const cv=parse($('cost').value);$('fcp').hidden=!(cnOut()||needCost()&&cv!==0);$('fcv').hidden=val('cpaid')==='0';$('cshow').textContent=cv>=0?money(cv,val('ccur')):'';$('fv').hidden=kind==='out'||val('paid')!=='1';const v=parse($('price').value);$('show').textContent=v>0?money(v,val('cur')):''}
 function open(r,k,vals){
  editing=r?r.id:null;kind=k;const o=k==='out',d=vals||r||{};
  $('ttl').textContent=(r?'تعديل ':'')+(o?(r?'المصروف':'مصروف جديد'):(r?'الشغلة':'شغلة جديدة'));
@@ -178,6 +189,10 @@ function open(r,k,vals){
  for(const i of['wbox','fp','fd'])$(i).hidden=o;$('del').hidden=!r;$('err').hidden=true;$('save').disabled=false;
  $('item').value=o?d.name||'':'';$('to').value=o?d.to||'':'';item.show();to.show();$('name').value=o?'':d.name||'';who.once=d.once;who.show();$('work').value=d.work||'';what.once=d.workOnce;what.show();$('price').value=d.price??'';$('date').value=d.date||today();
  let last='USD';try{last=localStorage.getItem('cur')||last}catch{}
+ let cl='CNY';try{cl=localStorage.getItem('ccur')||cl}catch{}
+ const cr=o?null:costRow(editing);jid=editing||'j'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+ $('cost').value=d.cost??cr?.price??(d.nocost?'0':'');pick('ccur',d.ccur||cr?.cur||cl);
+ const cp=o?r:cr;pick('cpaid',d.cpaid||(cp?.owe?'0':'1'));pick('cvia',d.cvia||cp?.via||'علي باي');
  pick('cur',d.cur||last);pick('place',d.place||'in');pick('paid',d.paid?'1':'0');pick('via',d.via||'');preview();
  if(!$('dlg').open)$('dlg').showModal();
 }
@@ -197,7 +212,7 @@ function combo(o){
    if(mode?.k===k)return`<div class="c"><span>تمسح ${e}؟${rowsOf(k).length?o.out?' المصاريف المسجلة تبقى':' الشغلات المسجلة تبقى':''}</span><button type="button" class="no" data-c="yes" data-n="${e}">امسح</button><button type="button" data-c="x">لا</button></div>`;
    return`<div class="c"><button type="button" class="nm ${k===cur?'on':''}" data-c="pick" data-n="${e}">${e}</button><button type="button" data-c="ren" data-n="${e}">تعديل</button><button type="button" class="no" data-c="del" data-n="${e}">مسح</button></div>`}).join('')||`<div class="c"><span class="sub">${t?'مو موجود بالقائمة':'القائمة فارغة بعد'}</span></div>`}
  function pop(v){pane.hidden=!v;btn.setAttribute('aria-expanded',v);mode=null;msg('');if(v)draw();else nn.value=''}
- const choose=(x,one)=>{once=!!one;f.value=x;show();pop(false);$('err').hidden=true};
+ const choose=(x,one)=>{once=!!one;f.value=x;show();pop(false);$('err').hidden=true;preview()};
  const cdoc=k=>{const c=docs.find(c=>key(c.name)===k);return c?db.doc(o.coll+'/'+c.id):null},fresh=()=>db.collection(o.coll).doc();
  async function run(g){if(work)return;if(!db||!ok||!loaded)return msg('القائمة بعدها ما انفتحت، جرب بعد شوية.');work=true;msg('');try{await g()}catch(x){msg(why(x))}finally{work=false}}
  const add=()=>run(async()=>{const x=clean(nn.value);if(!x)return;const have=all().find(y=>key(y)===key(x));if(have)return choose(have);await(cdoc(key(x))||fresh()).set({name:x});choose(x)});
@@ -229,21 +244,29 @@ const fail=m=>{$('err').textContent=m;$('err').hidden=false};
 const why=e=>e?.code==='quota_exceeded'?'المكان امتلى، احذف شغلات قديمة وجرب.':'ما انحفظ. تأكد من النت وجرب مرة ثانية.';
 $('f').onsubmit=async e=>{e.preventDefault();
  for(const c of combos)if(c.open)c.use();
+ preview();const need=needCost(),cost=need?parse($('cost').value):0;
  const o=kind==='out',name=$(o?'item':'name').value.trim().replace(/\s+/g,' '),work=$('work').value.trim(),price=parse($('price').value),old=rows.find(r=>r.id===editing);
  if(!name)return fail(o?'اختار أو اكتب على شنو صرفت':'اختار أو اكتب اسم الزبون');if(!o&&!work)return fail('اختار أو اكتب شنو سويتله');
- if(!(price>0))return fail('اكتب السعر رقم، مثل 50 أو 75000');if(!$('date').value)return fail('اختار التاريخ');
+ if(!(price>0))return fail('اكتب السعر رقم، مثل 50 أو 75000');if(!(cost>=0)){$('cost').focus();return fail('اكتب شكد دفعت للصيني أول. إذا ما دفعت شي اكتب 0')}
+ if(!$('date').value)return fail('اختار التاريخ');
  if(!db)return fail('الحسابات بعدها ما انفتحت، جرب بعد شوية.');
  const paid=!o&&val('paid')==='1',d={kind:o?'out':'job',name,price,cur:val('cur'),date:$('date').value,ts:old?.ts||Date.now()};
- if(o)d.to=$('to').value;else Object.assign(d,{once:who.once,workOnce:what.once,work,place:val('place'),paid,paidAt:paid?(old?.paid&&old.paidAt||today()):'',via:paid?val('via')||'':''});
+ const owe=val('cpaid')==='0',cnPay={owe,via:owe?'':val('cvia')||'علي باي'};
+ if(o){d.to=$('to').value;if(cnOut()){Object.assign(d,cnPay);if(old?.owe&&!owe&&d.date===old.date)d.date=today()}}else Object.assign(d,{once:who.once,workOnce:what.once,work,place:val('place'),paid,paidAt:paid?(old?.paid&&old.paidAt||today()):'',via:paid?val('via')||'':'',nocost:need&&cost===0});
+ const cr=o?null:costRow(editing),spend=need&&cost>0?{kind:'out',name:work+' ('+name+')',to:'الصيني',price:cost,cur:val('ccur'),date:cr?.owe&&!owe?today():cr&&cr.date!==old?.date?cr.date:d.date,ts:cr?.ts||Date.now(),...cnPay}:null;
+ if(spend)try{localStorage.setItem('ccur',spend.cur)}catch{}
  try{localStorage.setItem('cur',d.cur)}catch{}
  $('save').disabled=true;$('err').hidden=true;
- try{const c=db.collection('ledger');await(editing?c.doc(editing):c.doc()).set(d);$('dlg').close()}catch(x){fail(why(x))}finally{$('save').disabled=false}};
+ try{const c=db.collection('ledger');await c.doc(jid).set(d);if(spend)await c.doc(jid+'-cn').set(spend);else if(cr)await c.doc(cr.id).delete();$('dlg').close()}catch(x){fail(why(x))}finally{$('save').disabled=false}};
 let tt;function toast(m,undo){$('toast').firstElementChild.textContent=m;$('toast').hidden=false;$('toast').lastElementChild.onclick=()=>{$('toast').hidden=true;undo()};clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,7000)}
 $('del').onclick=async()=>{const r=rows.find(x=>x.id===editing);if(!r)return;const{id,...d}=r;$('del').disabled=true;
- try{await db.doc('ledger/'+id).delete();$('dlg').close();toast('انحذفت',()=>db.doc('ledger/'+id).set(d).catch(x=>note(why(x))))}catch(x){fail(why(x))}finally{$('del').disabled=false}};
+ try{const cr=costRow(id);if(cr)await db.doc('ledger/'+cr.id).delete();await db.doc('ledger/'+id).delete();$('dlg').close();
+ toast(cr?'انحذفت ومعها مصروف الصيني':'انحذفت',async()=>{try{await db.doc('ledger/'+id).set(d);if(cr){const{id:ci,...cd}=cr;await db.doc('ledger/'+ci).set(cd)}}catch(x){note(why(x))}})}catch(x){fail(why(x))}finally{$('del').disabled=false}};
 async function setPaid(id,p,at,via){if(busy.has(id))return;busy.add(id);try{await db.doc('ledger/'+id).update({paid:p,paidAt:at,via:via||''});note('');return true}catch(x){note(why(x))}finally{busy.delete(id)}}
-$('list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const r=rows.find(x=>x.id===(b.dataset.edit||b.dataset.pay));if(!r)return;
- if(b.dataset.edit)return open(r,r.kind);
+async function setCn(id,v){if(busy.has(id))return;busy.add(id);try{await db.doc('ledger/'+id).update(v);note('');return true}catch(x){note(why(x))}finally{busy.delete(id)}}
+$('list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const r=rows.find(x=>x.id===(b.dataset.edit||b.dataset.pay||b.dataset.cpay));if(!r)return;
+ if(b.dataset.cpay){const was={owe:!!r.owe,via:cnVia(r),date:r.date};if(await setCn(r.id,r.owe?{owe:false,via:'علي باي',date:today()}:{owe:true,via:''}))toast(r.owe?'تسجلت: دفعت للصيني':'رجعت بعدني ما دفعت',()=>setCn(r.id,was));return}
+ if(b.dataset.edit){open(r,r.kind);if('cost'in b.dataset)$('cost').focus();return}
  if(!r.paid){paying=r.id;return $('how').showModal()}
  const at=r.paidAt||'',via=r.via;if(await setPaid(r.id,false,''))toast('رجعت ما دفع',()=>setPaid(r.id,true,at,via))};
 let paying=null;$('how').onclick=async e=>{const b=e.target.closest('button');if(!b)return;$('how').close();if('x'in b.dataset)return;
@@ -270,4 +293,4 @@ async function start(s){s=s||{};tab=s.tab||'jobs';$('q').value=s.q||'';back=s.fo
 }
 window.startLedger=db=>start({db});window.ledgerRows=()=>loaded?rows:null;
 }
-</script><script type="module" src="app.js?v=15af7031"></script></body></html>
+</script><script type="module" src="app.js?v=7b3223f9"></script></body></html>
