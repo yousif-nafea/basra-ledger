@@ -41,7 +41,7 @@ $('excel').onclick=async()=>{const rows=window.ledgerRows?.();
  const s=[...rows].sort((a,b)=>String(b.date).localeCompare(String(a.date))||num(b.ts)-num(a.ts)),jobs=s.filter(r=>r.kind!=='out'),out=s.filter(r=>r.kind==='out'),c=r=>CUR[r.cur]||CUR.USD;
  const g=new Map();for(const r of jobs)if(!r.paid){const k=r.name.toLowerCase()+'|'+c(r);const o=g.get(k)||[r.name,0,c(r)];o[1]+=num(r.price);g.set(k,o)}
  const bytes=xlsx([
-  {name:'الشغل',widths:[13,26,24,14,10,16,10,14,16],rows:[['التاريخ','الزبون','الشغلة','السعر','العملة','المكان','الحالة','تاريخ الدفع','التحويل'],...jobs.map(r=>[r.date,r.name,r.work,num(r.price),c(r),r.place==='out'?'خارج العراق':'داخل العراق',r.paid?'دفع':'ما دفع',r.paidAt||'',r.via||''])]},
+  {name:'الشغل',widths:[13,26,24,14,10,16,10,14,16],rows:[['التاريخ','الزبون','الشغلة','السعر','العملة','المكان','الحالة','تاريخ الدفع','التحويل'],...jobs.map(r=>[r.date,r.name,r.work,num(r.price),c(r),({in:'داخل العراق',out:'خارج العراق'})[r.place]||'',r.paid?'دفع':'ما دفع',r.paidAt||'',r.via||''])]},
   {name:'اللي أطلبهم',widths:[26,16,10],rows:[['الزبون','المبلغ','العملة'],...g.values()]},
   {name:'المصاريف',widths:[13,34,24,14,10,14,16],rows:[['التاريخ','على شنو','إلمن','المبلغ','العملة','التحويل','الحالة'],...out.map(r=>[r.date,r.name,r.to||'',num(r.price),c(r),r.via||'',r.owe?'بعدني ما دفعت':'مدفوع'])]}]);
  const d=new Date(),name=`Basra EV Tech ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.xlsx`,file=new File([bytes],name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});

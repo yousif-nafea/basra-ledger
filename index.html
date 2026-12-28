@@ -117,9 +117,9 @@ form .nn,form .ren{background:var(--card)}
 <div class="combo" id="wbox"></div>
 <div><label>السعر<input id="price" inputmode="decimal" autocomplete="off"></label><div id="show"></div></div>
 <fieldset><legend>العملة</legend><div class="seg three"><label><input type="radio" id="usd" name="cur" value="USD"><span>دولار</span></label><label><input type="radio" id="iqd" name="cur" value="IQD"><span>دينار</span></label><label><input type="radio" id="cny" name="cur" value="CNY"><span>يوان</span></label></div></fieldset>
-<div id="fc" hidden><label>شكد دفعت للصيني؟<input id="cost" inputmode="decimal" autocomplete="off"></label><div id="cshow"></div><fieldset><legend>عملة اللي دفعته للصيني</legend><div class="seg three"><label><input type="radio" name="ccur" value="USD"><span>دولار</span></label><label><input type="radio" name="ccur" value="IQD"><span>دينار</span></label><label><input type="radio" name="ccur" value="CNY"><span>يوان</span></label></div></fieldset></div>
-<div id="fcp" hidden><fieldset><legend>دفعت للصيني لو بعدك؟</legend><div class="seg"><label><input type="radio" name="cpaid" value="0"><span>بعدني ما دفعت</span></label><label><input type="radio" name="cpaid" value="1"><span>دفعت له</span></label></div></fieldset><fieldset id="fcv"><legend>دفعت له عن طريق</legend><div class="seg"><label><input type="radio" name="cvia" value="علي باي"><span>علي باي</span></label><label><input type="radio" name="cvia" value="غير طريقة"><span>غير طريقة</span></label></div></fieldset></div>
-<fieldset id="fp"><legend>الزبون وين؟</legend><div class="seg"><label><input type="radio" id="in" name="place" value="in"><span>داخل العراق</span></label><label><input type="radio" id="outside" name="place" value="out"><span>خارج العراق</span></label></div></fieldset>
+<fieldset id="fq"><legend>أكو دفع للصيني؟</legend><div class="seg"><label><input type="radio" name="cn" value="0"><span>لا</span></label><label><input type="radio" name="cn" value="1"><span>إي</span></label></div></fieldset>
+<div id="fc" hidden><label>شكد دفعت للصيني؟<input id="cost" inputmode="decimal" autocomplete="off" placeholder="يوان"></label><div id="cshow"></div></div>
+<div id="fcp" hidden><fieldset><legend>دفعت للصيني لو بعدك؟</legend><div class="seg"><label><input type="radio" name="cpaid" value="0"><span>بعدني ما دفعت</span></label><label><input type="radio" name="cpaid" value="1"><span>دفعت له</span></label></div></fieldset></div>
 <fieldset id="fd"><legend>دفع؟</legend><div class="seg"><label><input type="radio" id="no" name="paid" value="0"><span>ما دفع</span></label><label><input type="radio" id="yes" name="paid" value="1"><span>دفع</span></label></div></fieldset>
 <fieldset id="fv"><legend>التحويل عن طريق</legend><div class="seg" id="vias"></div></fieldset>
 <label>التاريخ<input id="date" type="date"></label>
@@ -147,8 +147,8 @@ const sums=a=>{const t={USD:0,IQD:0,CNY:0};a.forEach(r=>t[cu(r.cur)]+=n(r.price)
 const cnWork=w=>/adb|تحديث|ماستر\s*[اأإآ]ك+ا?و?نت|master\s*acc/i.test(w||''),costRow=id=>id?rows.find(x=>x.id===id+'-cn'):null;
 // owe: مصروف الصيني بعده ما مدفوع، وما ينحسب بالمصروف اليومي
 const isCn=r=>r.kind==='out'&&(/-cn$/.test(r.id)||cnWork(r.name)),cnVia=r=>isCn(r)&&!r.owe?r.via||'علي باي':'';
-const cnText=r=>{const c=costRow(r.id);return c?(c.owe?'بعدني ما دفعت للصيني: '+money(c.price,c.cur):'دفعت للصيني: '+money(c.price,c.cur)+'، '+esc(cnVia(c))):cnWork(r.work)&&r.nocost?'دفعت للصيني: 0':''};
-const cnBtn=r=>{const t=cnText(r);return t||cnWork(r.work)?`<br><button class="cn ${t&&!costRow(r.id)?.owe?'ok':''}" data-edit="${esc(r.id)}" data-cost>${t||'شكد دفعت للصيني؟'}</button>`:''};
+const cnText=r=>{const c=costRow(r.id);return c?(c.owe?'بعدني ما دفعت للصيني: '+money(c.price,c.cur):'دفعت للصيني: '+money(c.price,c.cur)+'، '+esc(cnVia(c))):''};
+const cnBtn=r=>{const t=cnText(r);return t?`<br><button class="cn ${t&&!costRow(r.id)?.owe?'ok':''}" data-edit="${esc(r.id)}" data-cost>${t}</button>`:''};
 const both=t=>Object.keys(CUR).filter(c=>t[c]).map(c=>money(t[c],c));
 const text=t=>both(t).join('\n')||'0';
 const wa=a=>'https://wa.me/?text='+encodeURIComponent('السلام عليكم '+a[0].name+'\nاطلبك :\n'+a.map(r=>'- '+(r.work||'')+': '+money(r.price,r.cur)+' ('+r.date+')').join('\n')+'\n\nالمجموع الكلي: '+both(sums(a)).join(' و ')+' اللي اطلبك\nBasra EV Tech');
@@ -174,26 +174,27 @@ function render(){
   const g=new Map();un.filter(hit).sort(by).forEach(r=>{const k=r.name.toLowerCase();g.has(k)||g.set(k,[]);g.get(k).push(r)});
   h=[...g.values()].map(a=>`<div class="row"><div class="top"><b>${esc(a[0].name)}</b><div class="amt tot">${both(sums(a)).map(x=>'<div>'+x+'</div>').join('')}</div></div>${a.map(r=>`<div class="item"><span>${esc(r.work)}<br><span class="sub">${money(r.price,r.cur)}، <bdi>${esc(r.date)}</bdi></span>${cnBtn(r)}</span><button data-pay="${esc(r.id)}">دفعلي</button></div>`).join('')}<div class="act"><a class="wa" href="${esc(wa(a))}" target="_blank" rel="noopener">أرسل له الحساب على الواتساب</a></div></div>`).join('')||`<p class="empty">${q?'ماكو نتيجة بهذا الاسم':'ماكو أحد تطلبه هسه'}</p>`;
  }else{
-  h=(tab==='out'?out:jobs).filter(hit).sort(by).map(r=>`<div class="row"><div class="top"><b>${esc(r.name)}</b><span class="amt">${money(r.price,r.cur)}</span></div><div class="sub">${tab==='out'?(r.to?'إلى: '+esc(r.to)+'، ':''):esc(r.work)+'، '+(r.place==='out'?'خارج العراق':'داخل العراق')+'، '}<bdi>${esc(r.date)}</bdi>${r.paid&&r.via?'<br>التحويل: '+esc(r.via):cnVia(r)?'<br>التحويل: '+esc(cnVia(r)):''}${tab!=='out'&&cnText(r)?'<br>'+cnText(r):''}</div><div class="act">${tab==='out'?isCn(r)?`<button class="pay ${r.owe?'':'ok'}" data-cpay="${esc(r.id)}">${r.owe?'بعدني ما دفعت':'دفعت له ✓'}</button>`:'':`<button class="pay ${r.paid?'ok':''}" data-pay="${esc(r.id)}">${r.paid?'دفع ✓':'ما دفع'}</button>`}<button class="edit" data-edit="${esc(r.id)}">تعديل</button></div></div>`).join('')||`<p class="empty">${q?'ماكو نتيجة':tab==='out'?'ماكو مصاريف مسجلة بعد':'اضغط «شغلة جديدة» وسجل أول زبون'}</p>`;
+  h=(tab==='out'?out:jobs).filter(hit).sort(by).map(r=>`<div class="row"><div class="top"><b>${esc(r.name)}</b><span class="amt">${money(r.price,r.cur)}</span></div><div class="sub">${tab==='out'?(r.to?'إلى: '+esc(r.to)+'، ':''):esc(r.work)+'، '}<bdi>${esc(r.date)}</bdi>${r.paid&&r.via?'<br>التحويل: '+esc(r.via):cnVia(r)?'<br>التحويل: '+esc(cnVia(r)):''}${tab!=='out'&&cnText(r)?'<br>'+cnText(r):''}</div><div class="act">${tab==='out'?isCn(r)?`<button class="pay ${r.owe?'':'ok'}" data-cpay="${esc(r.id)}">${r.owe?'بعدني ما دفعت':'دفعت له ✓'}</button>`:'':`<button class="pay ${r.paid?'ok':''}" data-pay="${esc(r.id)}">${r.paid?'دفع ✓':'ما دفع'}</button>`}<button class="edit" data-edit="${esc(r.id)}">تعديل</button></div></div>`).join('')||`<p class="empty">${q?'ماكو نتيجة':tab==='out'?'ماكو مصاريف مسجلة بعد':'اضغط «شغلة جديدة» وسجل أول زبون'}</p>`;
  }
  $('list').innerHTML=h;
 }
 const pick=(k,v)=>document.querySelectorAll(`[name=${k}]`).forEach(e=>e.checked=e.value===v),val=k=>document.querySelector(`[name=${k}]:checked`)?.value;
-const needCost=()=>kind!=='out'&&(cnWork($('work').value)||!!costRow(editing));
+const needCost=()=>kind!=='out'&&val('cn')==='1';
+// دفع الصيني دائماً يوان، والقديم المسجل بغير عملة يبقى بعملته إذا ما تغير مبلغه
+const costCur=()=>{const c=costRow(editing);return c&&parse($('cost').value)===n(c.price)?cu(c.cur):'CNY'};
 const cnOut=()=>kind==='out'&&(cnWork($('item').value)||/-cn$/.test(editing||''));
-function preview(){$('fc').hidden=!needCost();const cv=parse($('cost').value);$('fcp').hidden=!(cnOut()||needCost()&&cv!==0);$('fcv').hidden=val('cpaid')==='0';$('cshow').textContent=cv>=0?money(cv,val('ccur')):'';$('fv').hidden=kind==='out'||val('paid')!=='1';const v=parse($('price').value);$('show').textContent=v>0?money(v,val('cur')):''}
+function preview(){$('fc').hidden=!needCost();const cv=parse($('cost').value);$('fcp').hidden=!(cnOut()||needCost()&&cv!==0);$('cshow').textContent=cv>=0?money(cv,costCur()):'';$('fv').hidden=kind==='out'||val('paid')!=='1';const v=parse($('price').value);$('show').textContent=v>0?money(v,val('cur')):''}
 function open(r,k,vals){
  editing=r?r.id:null;kind=k;const o=k==='out',d=vals||r||{};
  $('ttl').textContent=(r?'تعديل ':'')+(o?(r?'المصروف':'مصروف جديد'):(r?'الشغلة':'شغلة جديدة'));
  $('ibox').hidden=$('tbox').hidden=!o;$('cbox').hidden=o;combos.forEach(c=>c.pop(false));
- for(const i of['wbox','fp','fd'])$(i).hidden=o;$('del').hidden=!r;$('err').hidden=true;$('save').disabled=false;
+ for(const i of['wbox','fd','fq'])$(i).hidden=o;$('del').hidden=!r;$('err').hidden=true;$('save').disabled=false;
  $('item').value=o?d.name||'':'';$('to').value=o?d.to||'':'';item.show();to.show();$('name').value=o?'':d.name||'';who.once=d.once;who.show();$('work').value=d.work||'';what.once=d.workOnce;what.show();$('price').value=d.price??'';$('date').value=d.date||today();
  let last='USD';try{last=localStorage.getItem('cur')||last}catch{}
- let cl='CNY';try{cl=localStorage.getItem('ccur')||cl}catch{}
  const cr=o?null:costRow(editing);jid=editing||'j'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
- $('cost').value=d.cost??cr?.price??(d.nocost?'0':'');pick('ccur',d.ccur||cr?.cur||cl);
- const cp=o?r:cr;pick('cpaid',d.cpaid||(cp?.owe?'0':'1'));pick('cvia',d.cvia||cp?.via||'علي باي');
- pick('cur',d.cur||last);pick('place',d.place||'in');pick('paid',d.paid?'1':'0');pick('via',d.via||'');preview();
+ $('cost').value=d.cost??cr?.price??'';
+ const cp=o?r:cr;pick('cn',d.cn||(cr?'1':'0'));pick('cpaid',d.cpaid||(cp?.owe?'0':'1'));
+ pick('cur',d.cur||last);pick('paid',d.paid?'1':'0');pick('via',d.via||'');preview();
  if(!$('dlg').open)$('dlg').showModal();
 }
 // قائمة منسدلة: الأساسية + المضافة (والزبائن من الشغلات هم)، ناقص الممسوحة
@@ -247,14 +248,13 @@ $('f').onsubmit=async e=>{e.preventDefault();
  preview();const need=needCost(),cost=need?parse($('cost').value):0;
  const o=kind==='out',name=$(o?'item':'name').value.trim().replace(/\s+/g,' '),work=$('work').value.trim(),price=parse($('price').value),old=rows.find(r=>r.id===editing);
  if(!name)return fail(o?'اختار أو اكتب على شنو صرفت':'اختار أو اكتب اسم الزبون');if(!o&&!work)return fail('اختار أو اكتب شنو سويتله');
- if(!(price>0))return fail('اكتب السعر رقم، مثل 50 أو 75000');if(!(cost>=0)){$('cost').focus();return fail('اكتب شكد دفعت للصيني أول. إذا ما دفعت شي اكتب 0')}
+ if(!(price>0))return fail('اكتب السعر رقم، مثل 50 أو 75000');if(need&&!(cost>0)){$('cost').focus();return fail('اكتب شكد دفعت للصيني، أو اختار «لا» إذا ماكو دفع')}
  if(!$('date').value)return fail('اختار التاريخ');
  if(!db)return fail('الحسابات بعدها ما انفتحت، جرب بعد شوية.');
  const paid=!o&&val('paid')==='1',d={kind:o?'out':'job',name,price,cur:val('cur'),date:$('date').value,ts:old?.ts||Date.now()};
- const owe=val('cpaid')==='0',cnPay={owe,via:owe?'':val('cvia')||'علي باي'};
- if(o){d.to=$('to').value;if(cnOut()){Object.assign(d,cnPay);if(old?.owe&&!owe&&d.date===old.date)d.date=today()}}else Object.assign(d,{once:who.once,workOnce:what.once,work,place:val('place'),paid,paidAt:paid?(old?.paid&&old.paidAt||today()):'',via:paid?val('via')||'':'',nocost:need&&cost===0});
- const cr=o?null:costRow(editing),spend=need&&cost>0?{kind:'out',name:work+' ('+name+')',to:'الصيني',price:cost,cur:val('ccur'),date:cr?.owe&&!owe?today():cr&&cr.date!==old?.date?cr.date:d.date,ts:cr?.ts||Date.now(),...cnPay}:null;
- if(spend)try{localStorage.setItem('ccur',spend.cur)}catch{}
+ const owe=val('cpaid')==='0',cnPay={owe,via:owe?'':(o?old:costRow(editing))?.via||'علي باي'};
+ if(o){d.to=$('to').value;if(cnOut()){Object.assign(d,cnPay);if(old?.owe&&!owe&&d.date===old.date)d.date=today()}}else Object.assign(d,{once:who.once,workOnce:what.once,work,place:old?.place||'',paid,paidAt:paid?(old?.paid&&old.paidAt||today()):'',via:paid?val('via')||'':''});
+ const cr=o?null:costRow(editing),spend=need&&cost>0?{kind:'out',name:work+' ('+name+')',to:'الصيني',price:cost,cur:costCur(),date:cr?.owe&&!owe?today():cr&&cr.date!==old?.date?cr.date:d.date,ts:cr?.ts||Date.now(),...cnPay}:null;
  try{localStorage.setItem('cur',d.cur)}catch{}
  $('save').disabled=true;$('err').hidden=true;
  try{const c=db.collection('ledger');await c.doc(jid).set(d);if(spend)await c.doc(jid+'-cn').set(spend);else if(cr)await c.doc(cr.id).delete();$('dlg').close()}catch(x){fail(why(x))}finally{$('save').disabled=false}};
@@ -293,4 +293,4 @@ async function start(s){s=s||{};tab=s.tab||'jobs';$('q').value=s.q||'';back=s.fo
 }
 window.startLedger=db=>start({db});window.ledgerRows=()=>loaded?rows:null;
 }
-</script><script type="module" src="app.js?v=606495aa"></script></body></html>
+</script><script type="module" src="app.js?v=bd43ca0c"></script></body></html>
