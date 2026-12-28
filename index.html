@@ -142,7 +142,7 @@ function parse(s){s=s.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexO
 const sums=a=>{const t={USD:0,IQD:0,CNY:0};a.forEach(r=>t[cu(r.cur)]+=n(r.price));return t};
 const both=t=>Object.keys(CUR).filter(c=>t[c]).map(c=>money(t[c],c));
 const text=t=>both(t).join('\n')||'0';
-const wa=a=>'https://wa.me/?text='+encodeURIComponent('السلام عليكم '+a[0].name+'\nحسابك عندي:\n'+a.map(r=>'- '+(r.work||'')+': '+money(r.price,r.cur)+' ('+r.date+')').join('\n')+'\n\nالمجموع الكلي: '+both(sums(a)).join(' و ')+'\nBasra EV Tech');
+const wa=a=>'https://wa.me/?text='+encodeURIComponent('السلام عليكم '+a[0].name+'\nاطلبك :\n'+a.map(r=>'- '+(r.work||'')+': '+money(r.price,r.cur)+' ('+r.date+')').join('\n')+'\n\nالمجموع الكلي: '+both(sums(a)).join(' و ')+' اللي اطلبك\nBasra EV Tech');
 function note(m){$('note').textContent=m||'';$('note').hidden=!m}
 function render(){
  const jobs=rows.filter(r=>r.kind!=='out'),out=rows.filter(r=>r.kind==='out'),m=today().slice(0,7),un=jobs.filter(r=>!r.paid);
@@ -270,4 +270,4 @@ async function start(s){s=s||{};tab=s.tab||'jobs';$('q').value=s.q||'';back=s.fo
 }
 window.startLedger=db=>start({db});window.ledgerRows=()=>loaded?rows:null;
 }
-</script><script type="module" src="app.js?v=b9ecc163"></script></body></html>
+</script><script type="module" src="app.js?v=15af7031"></script></body></html>
